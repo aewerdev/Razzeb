@@ -19,7 +19,15 @@ def color(name, rgb, light=0):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*rgb, 1)
     m.use_nodes = True
-    shader = m.node_tree.nodes.get('Principled BSDF')
+    # Имя узла может быть переведено в настройках Blender.
+    nodes = m.node_tree.nodes
+    shader = next((n for n in nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    if shader is None:
+        shader = nodes.new('ShaderNodeBsdfPrincipled')
+        output = next((n for n in nodes if n.type == 'OUTPUT_MATERIAL'), None)
+        if output is None:
+            output = nodes.new('ShaderNodeOutputMaterial')
+        m.node_tree.links.new(shader.outputs[0], output.inputs[0])
     shader.inputs['Base Color'].default_value = m.diffuse_color
     shader.inputs['Roughness'].default_value = .73
     if light:
